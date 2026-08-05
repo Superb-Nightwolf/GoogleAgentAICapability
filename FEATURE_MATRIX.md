@@ -1,0 +1,21 @@
+# Vertex AI Experiments feature verification
+
+| No. | Feature or capability | Verified implementation | Official API documentation URL | Comments |
+|---:|---|---|---|---|
+| 1 | Create or get experiment | `get_or_create_experiment()` uses `aiplatform.Experiment.get_or_create()`. | https://docs.cloud.google.com/python/docs/reference/aiplatform/latest/google.cloud.aiplatform.Experiment | Reuses one parent experiment across multiple runs and models. |
+| 2 | Create experiment run | `create_experiment_run()` uses `aiplatform.ExperimentRun.create()`. | https://docs.cloud.google.com/python/docs/reference/aiplatform/latest/google.cloud.aiplatform.ExperimentRun | Explicitly creates the persistent run resource. |
+| 3 | Start or resume experiment run | `start_experiment_run()` uses `aiplatform.start_run(run=..., resume=True)`. | https://docs.cloud.google.com/python/docs/reference/aiplatform/latest/google.cloud.aiplatform | Attaches the created run to the active SDK session. This is required for package-level logging and user-specified-run autologging. |
+| 4 | Enable/disable autologging | `enable_experiment_autologging()` uses `aiplatform.autolog()`; `disable_experiment_autologging()` uses `aiplatform.autolog(disable=True)`. | https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/experiments/autolog-data | Automatically captures parameters and metrics for supported frameworks. It does not automatically log the trained model. |
+| 5 | Log model parameters | `log_training_result()` uses `ExperimentRun.log_params()`. | https://docs.cloud.google.com/python/docs/reference/aiplatform/latest/google.cloud.aiplatform.ExperimentRun | Explicit values can complement or overwrite autologged values with the same key. |
+| 6 | Log final model metrics | `log_training_result()` uses `ExperimentRun.log_metrics()`. | https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/experiments/log-data | Final/custom summary metrics remain explicitly supported even when autologging is enabled. |
+| 7 | Log trained model | `log_model()` uses `ExperimentRun.log_model()` for native frameworks and GCS + `system.Model` metadata fallback for other serializable objects. | https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/experiments/log-models-exp-run | Native documented frameworks are scikit-learn, XGBoost, and TensorFlow. |
+| 8 | Complete or fail experiment run | `end_experiment_run()` uses package-level `aiplatform.end_run(state=...)`; `update_experiment_run_state()` uses `ExperimentRun.update_state()`. | https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/experiments/create-manage-exp-run | Successful runs end as COMPLETE; exceptions end as FAILED when possible. |
+| 9 | Retrieve and compare runs | `get_experiment_runs_data_frame()` uses `Experiment.get_data_frame()`; `rank_experiment_runs()` sorts `metric.<name>`. | https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/experiments/compare-analyze-runs | Supports maximize/minimize objectives and optional time-series retrieval. |
+| 10 | Select champion run | `select_champion_run()` ranks completed runs and logs champion/challenger stage parameters. | https://docs.cloud.google.com/python/docs/reference/aiplatform/latest/google.cloud.aiplatform.ExperimentRun | No native run-tag API is documented, so stage is stored using overwriteable parameters. |
+| 11 | Prepare champion for Model Registry | The capability writes a GCS JSON manifest containing the selected run and model artifact resource/URI. | https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/experiments/log-models-exp-run | The later Model Registry module can consume this manifest. |
+
+## Autologging framework coverage
+
+The current official documentation lists Fastai, Gluon, Keras, LightGBM, PyTorch Lightning, scikit-learn, Spark, Statsmodels, and XGBoost for automatic parameter and metric logging.
+
+Autologging is independent from native `ExperimentRun.log_model()` flavor support. For example, LightGBM parameters and metrics can be autologged, while its model object still uses the GCS plus Vertex ML Metadata fallback in this capability.

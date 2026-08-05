@@ -1,0 +1,72 @@
+application_logging:
+  level: INFO
+  format: "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
+  date_format: "%Y-%m-%d %H:%M:%S"
+
+vertex_ai:
+  project_id: ${GCP_PROJECT_ID}
+  location: ${VERTEX_LOCATION:-us-central1}
+  staging_bucket: ${VERTEX_STAGING_BUCKET}
+  metadata_store_id: default
+
+experiment:
+  name: vertex-unsupported-flavor-test
+  description: Test unsupported LightGBM flavor with ML Metadata fallback
+  create_if_missing: true
+  reuse_if_exists: true
+  tensorboard_resource: null
+
+run:
+  name: lightgbm-classifier
+  append_timestamp: true
+  reuse_if_exists: false
+  tensorboard_resource: null
+
+training:
+  module: mlops.experiments.examples.training.unsupported_lightgbm
+  function: train
+  arguments:
+    test_size: 0.20
+    random_state: 42
+
+logging:
+  # Automatically captures supported framework parameters and metrics.
+  # The capability still explicitly logs curated outputs and the model.
+  autolog:
+    enabled: false
+    disable_after_training: true
+
+  params: true
+  metrics: true
+  classification:
+    enabled: true
+    display_name: lightgbm-classification-metrics
+  time_series:
+    enabled: false
+  model:
+    enabled: true
+    # ExperimentRun.log_model rejects LightGBM, then the capability creates:
+    # GCS model file -> system.Model Artifact -> Execution -> ExperimentRun.
+    strategy: auto
+    artifact_id: lightgbm-model
+    display_name: lightgbm-model
+    gcs_uri: ${VERTEX_STAGING_BUCKET}/unsupported-models
+    serializer: cloudpickle
+    input_example_enabled: true
+
+selection:
+  enabled: true
+  metric: accuracy
+  direction: maximize
+  top_n: 5
+  include_time_series: false
+  completed_runs_only: true
+  mark_champion: true
+  stage_param_key: selection.stage
+  champion_value: champion
+  challenger_value: challenger
+  write_manifest: true
+  manifest_uri: null
+  refresh_attempts: 3
+  refresh_delay_seconds: 2
+  fail_on_error: false

@@ -1,0 +1,89 @@
+# Default capability configuration. Select the training code only through YAML.
+application_logging:
+  level: INFO
+  format: "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
+  date_format: "%Y-%m-%d %H:%M:%S"
+
+vertex_ai:
+  project_id: ${GCP_PROJECT_ID}
+  location: ${VERTEX_LOCATION:-us-central1}
+  staging_bucket: ${VERTEX_STAGING_BUCKET}
+  metadata_store_id: default
+
+experiment:
+  name: config-driven-model-experiment
+  description: Config-driven model training and experiment tracking
+  create_if_missing: true
+  reuse_if_exists: true
+  tensorboard_resource: null
+
+run:
+  name: model-training-run
+  append_timestamp: true
+  reuse_if_exists: false
+  tensorboard_resource: null
+
+training:
+  module: mlops.experiments.examples.training.supported_sklearn
+  function: train
+  arguments:
+    test_size: 0.20
+    random_state: 42
+
+logging:
+  # Automatically captures supported framework parameters and metrics.
+  # The capability still explicitly logs curated outputs and the model.
+  autolog:
+    enabled: false
+    disable_after_training: true
+
+  params: true
+  metrics: true
+
+  classification:
+    enabled: true
+    display_name: classification-metrics
+
+  # Requires a backing Vertex AI TensorBoard resource.
+  time_series:
+    enabled: false
+
+  model:
+    enabled: true
+    # auto: try ExperimentRun.log_model, then use GCS + ML Metadata fallback.
+    # native: require the native supported flavor.
+    # artifact: always use GCS + ML Metadata.
+    strategy: auto
+    artifact_id: trained-model
+    display_name: trained-model
+    gcs_uri: null
+    serializer: cloudpickle
+    input_example_enabled: true
+
+# Optional run comparison and champion selection.
+selection:
+  enabled: true
+  metric: accuracy
+  # maximize: accuracy, F1, precision, recall, R2, AUC, etc.
+  # minimize: loss, RMSE, MAE, MAPE, etc.
+  direction: maximize
+  top_n: 5
+  include_time_series: false
+  completed_runs_only: true
+
+  # Vertex ExperimentRun has no native tag API. These values are logged as
+  # overwriteable run parameters, for example selection.stage=champion.
+  mark_champion: true
+  stage_param_key: selection.stage
+  champion_value: champion
+  challenger_value: challenger
+
+  # Model Registry can later read this manifest to resolve the selected run and
+  # its ExperimentModel/system.Model artifact URI.
+  write_manifest: true
+  manifest_uri: null
+
+  # get_data_frame can be eventually consistent immediately after end_run.
+  refresh_attempts: 3
+  refresh_delay_seconds: 2
+  fail_on_error: false

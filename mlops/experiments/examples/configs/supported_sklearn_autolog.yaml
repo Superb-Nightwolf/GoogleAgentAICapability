@@ -1,0 +1,73 @@
+application_logging:
+  level: INFO
+  format: "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
+  date_format: "%Y-%m-%d %H:%M:%S"
+
+vertex_ai:
+  project_id: ${GCP_PROJECT_ID}
+  location: ${VERTEX_LOCATION:-us-central1}
+  staging_bucket: ${VERTEX_STAGING_BUCKET}
+  metadata_store_id: default
+
+experiment:
+  name: vertex-autolog-sklearn-test
+  description: Test start_run and config-controlled Vertex AI autologging
+  create_if_missing: true
+  reuse_if_exists: true
+  # Required by this example to avoid implicit default TensorBoard creation.
+  tensorboard_resource: ${VERTEX_TENSORBOARD_RESOURCE}
+
+run:
+  name: sklearn-autolog-run
+  append_timestamp: true
+  reuse_if_exists: false
+  tensorboard_resource: null
+
+training:
+  module: mlops.experiments.examples.training.supported_sklearn
+  function: train
+  arguments:
+    test_size: 0.20
+    random_state: 42
+
+logging:
+  autolog:
+    enabled: true
+    disable_after_training: true
+
+  # Explicit logging remains enabled for curated values returned by training.
+  params: true
+  metrics: true
+
+  classification:
+    enabled: true
+    display_name: sklearn-autolog-classification-metrics
+
+  time_series:
+    enabled: false
+
+  model:
+    enabled: true
+    strategy: native
+    artifact_id: sklearn-autolog-model
+    display_name: sklearn-autolog-model
+    gcs_uri: null
+    serializer: cloudpickle
+    input_example_enabled: true
+
+selection:
+  enabled: true
+  metric: accuracy
+  direction: maximize
+  top_n: 5
+  include_time_series: false
+  completed_runs_only: true
+  mark_champion: true
+  stage_param_key: selection.stage
+  champion_value: champion
+  challenger_value: challenger
+  write_manifest: true
+  manifest_uri: null
+  refresh_attempts: 3
+  refresh_delay_seconds: 2
+  fail_on_error: false
