@@ -45,10 +45,16 @@ class VertexRegistryBackend:
                 continue
             executions = run.get_executions()
             create_time = getattr(executions[0], "create_time", None) if executions else None
+            # ExperimentRun.state is an SDK enum whose string representation
+            # can be numeric. get_state() is the stable public text contract
+            # (for example COMPLETE) used by Registry selection policies.
+            get_state = getattr(run, "get_state", None)
+            state = get_state() if callable(get_state) else getattr(run, "state", None)
+            state = getattr(state, "name", state)
             normalized.append(
                 {
                     "run_name": str(run_name),
-                    "state": getattr(run, "state", None),
+                    "state": state,
                     "create_time": create_time,
                     "params": dict(run.get_params()),
                     "metrics": dict(run.get_metrics()),

@@ -65,6 +65,7 @@ def test_backend_uses_active_experiment_sdk_contract() -> None:
     session = backend.start_run("experiment", "run-1", tensorboard="tensorboards/run")
     backend.end_run(session, "FAILED")
     assert sdk.init_calls[-1]["experiment"] == "experiment"
+    assert sdk.init_calls[-1]["experiment_tensorboard"] is False
     assert sdk.start_calls == [
         {"run": "run-1", "resume": False, "tensorboard": "tensorboards/run"}
     ]

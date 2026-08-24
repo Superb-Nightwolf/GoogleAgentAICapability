@@ -65,10 +65,11 @@ def _serving_config(workflow: dict[str, Any], framework: str | None) -> dict[str
     """Resolve supported/unsupported framework container configuration."""
 
     supported = workflow.get("supported_frameworks", {})
-    if framework in supported and supported[framework].get("enabled", False):
-        return dict(supported[framework])
     unsupported = workflow.get("unsupported_frameworks", {})
-    return deep_merge(unsupported.get("default", {}), unsupported.get(framework, {}))
+    resolved = deep_merge(unsupported.get("default", {}), unsupported.get(framework, {}))
+    if framework in supported and supported[framework].get("enabled", False):
+        resolved = deep_merge(resolved, supported[framework])
+    return resolved
 
 
 def register_source(
@@ -142,6 +143,10 @@ def register_source(
     common = {key: value for key, value in common.items() if value is not None}
     lineage_artifact_name: str | None = None
     if source.experiment_model is not None:
+        serving = _serving_config(workflow, source.framework)
+        image = serving.get("serving_container_image_uri")
+        if image:
+            common["serving_container_image_uri"] = image
         registered = backend.register_experiment_model(source.experiment_model, common)
         route = "experiment_model"
         artifact_uri = source.artifact_uri or getattr(source.experiment_model, "uri", None)

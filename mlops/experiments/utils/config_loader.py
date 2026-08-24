@@ -39,7 +39,9 @@ _DS_FRIENDLY_DEFAULTS: dict[str, Any] = {
         "description": "Generic configuration-driven model comparison",
         "create_if_missing": True,
         "reuse_if_exists": True,
-        "tensorboard_resource": None,
+        # Vertex treats omitted/None as permission to create/use its default
+        # hosted TensorBoard. False is the only explicit opt-out.
+        "tensorboard_resource": False,
     },
     "run_defaults": {
         "append_timestamp": True,
@@ -184,6 +186,10 @@ def _normalize_public_config(parsed: dict[str, Any]) -> dict[str, Any]:
     if "project_id" in resolved:
         simple = deepcopy(_DS_FRIENDLY_DEFAULTS)
         simple["enabled"] = resolved.pop("enabled")
+        use_tensorboard = resolved.pop("use_tensorboard", False)
+        if not isinstance(use_tensorboard, bool):
+            raise ConfigurationError("experiments.optional.use_tensorboard must be boolean")
+        simple["experiment_defaults"]["tensorboard_resource"] = use_tensorboard
         simple["vertex_ai"] = deep_merge(
             simple["vertex_ai"],
             {

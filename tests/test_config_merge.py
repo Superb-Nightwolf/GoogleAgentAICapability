@@ -36,6 +36,57 @@ experiments:
     assert result["experiments"]["first"]["logging"]["model"]["enabled"] is False
 
 
+def test_ds_friendly_tensorboard_is_disabled_by_default(tmp_path) -> None:
+    config_path = tmp_path / "config.yaml"
+    config_path.write_text(
+        """
+experiments:
+  enabled: true
+  mandatory:
+    project_id: project
+    staging_bucket: gs://bucket
+  optional: {}
+  models:
+    first:
+      enabled: true
+      mandatory:
+        experiment_name: first-name
+        integration: first
+        framework: sklearn
+        selection_metric: score
+      optional: {}
+""",
+        encoding="utf-8",
+    )
+    assert load_config(config_path)["experiments"]["first"]["tensorboard_resource"] is False
+
+
+def test_ds_friendly_tensorboard_requires_explicit_opt_in(tmp_path) -> None:
+    config_path = tmp_path / "config.yaml"
+    config_path.write_text(
+        """
+experiments:
+  enabled: true
+  mandatory:
+    project_id: project
+    staging_bucket: gs://bucket
+  optional:
+    use_tensorboard: true
+  models:
+    first:
+      enabled: true
+      mandatory:
+        experiment_name: first-name
+        integration: first
+        framework: sklearn
+        selection_metric: score
+      optional: {}
+""",
+        encoding="utf-8",
+    )
+    assert load_config(config_path)["experiments"]["first"]["tensorboard_resource"] is True
+
+
 def test_experiment_and_run_lifecycle_defaults_remain_independent(tmp_path) -> None:
     config_path = tmp_path / "config.yaml"
     config_path.write_text(

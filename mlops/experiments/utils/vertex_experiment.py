@@ -118,13 +118,14 @@ class VertexAIBackend:
             "project": self._vertex_config["project_id"],
             "location": self._vertex_config["location"],
             "experiment": experiment_name,
+            # Passing False is essential: omitting this argument or passing
+            # None makes the Vertex SDK create/use the default TensorBoard.
+            "experiment_tensorboard": config.get("tensorboard_resource", False),
         }
         if self._vertex_config.get("staging_bucket"):
             kwargs["staging_bucket"] = self._vertex_config["staging_bucket"]
         if config.get("description"):
             kwargs["experiment_description"] = config["description"]
-        if config.get("tensorboard_resource"):
-            kwargs["experiment_tensorboard"] = config["tensorboard_resource"]
         self.sdk.init(**kwargs)
 
     def get_or_create_experiment(self, name: str, config: dict[str, Any]) -> Any:
@@ -146,8 +147,12 @@ class VertexAIBackend:
             experiment = self.sdk.Experiment.get(experiment_name=name)
             if experiment is None:
                 raise RuntimeError(f"Vertex Experiment '{name}' does not exist")
-        tensorboard = config.get("tensorboard_resource")
-        if tensorboard and not getattr(experiment, "backing_tensorboard_resource_name", None):
+        tensorboard = config.get("tensorboard_resource", False)
+        if (
+            isinstance(tensorboard, str)
+            and tensorboard
+            and not getattr(experiment, "backing_tensorboard_resource_name", None)
+        ):
             experiment.assign_backing_tensorboard(tensorboard)
         return experiment
 

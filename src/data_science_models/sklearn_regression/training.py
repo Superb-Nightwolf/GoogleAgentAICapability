@@ -5,6 +5,17 @@ from __future__ import annotations
 from typing import Any
 
 
+def prepare_candidates(model_config: dict[str, Any]) -> list[dict[str, float]]:
+    """Create Ridge candidates for the adapter's callable-preparation mode.
+
+    This remains DS-owned logic: the Experiments capability only invokes the
+    configured function and does not interpret ``alpha_candidates``.
+    """
+
+    values = model_config["training"]["alpha_candidates"]
+    return [{"alpha": float(value)} for value in values]
+
+
 def train_candidate(
     candidate: dict[str, Any],
     model_config: dict[str, Any],
@@ -61,4 +72,3 @@ def train_candidate(
             "model_package": __package__,
         },
     }
-

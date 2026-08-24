@@ -34,6 +34,7 @@ experiments:
     staging_bucket: ${VERTEX_STAGING_BUCKET:-gs://replace-with-staging-bucket}
   optional:
     location: us-central1
+    use_tensorboard: false
     environment: dev
     stop_on_error: true
     stop_on_run_error: true
@@ -60,9 +61,12 @@ experiments:
         integration_changes: {}
 ```
 
-Do not expose TensorBoard resources, Metadata schema names, stage parameter keys,
-serializer fallback logic, refresh timings, or SDK upload arguments in the normal
-DS YAML. The loader expands friendly keys into validated internal settings.
+Do not expose TensorBoard resource names, Metadata schema names, stage parameter
+keys, serializer fallback logic, refresh timings, or SDK upload arguments in the
+normal DS YAML. Expose the simple `use_tensorboard` boolean and default it to
+`false`; pass `experiment_tensorboard=False` explicitly because omitted/`None`
+causes the Vertex SDK to create or link its default hosted TensorBoard. The
+loader expands friendly keys into validated internal settings.
 
 ## DS-facing adapter YAML
 
@@ -120,12 +124,16 @@ MLOps must not interpret algorithm-specific keys.
   blocks.
 - Substitute `${NAME}` and `${NAME:-fallback}`.
 - Support single, grid, records, and advanced callable candidate strategies.
+- Keep callable preparation in the DS package; the sample sklearn package
+  exposes a DS-owned `prepare_candidates` function while Experiments only
+  invokes its configured import path.
 - Support strict, limit, and repeat run-count behavior.
 - Support 100 repeated executions with unique run names.
 - Enforce per-model and total-run safeguards before training.
 - Map arbitrary DS output to generic params, metrics, model, framework, optional
   metric payloads, artifacts, and metadata.
 - Always close failed ExperimentRuns as FAILED.
+- Never create or link hosted TensorBoard unless `use_tensorboard: true`.
 - Rank completed runs using minimize/maximize and mark champion deterministically.
 
 ## Model logging
@@ -140,12 +148,23 @@ and artifact resource. Registry retrieves supported models with
 `get_experiment_models()` and unsupported models with `get_artifacts()` plus exact
 artifact ID matching.
 
+Pin shipped native-model dependencies to a framework version supported by the
+current Vertex prebuilt prediction-container matrix. Do not encode that changing
+matrix in generic Python; Registry must accept a `serving_image` override for
+newer framework versions.
+
+Pin transitive binary dependencies that affect serialized-model compatibility
+when the shipped example relies on a prebuilt container. The sklearn 1.6 example
+uses NumPy 1.26.4 and SciPy 1.15.2 so NumPy 2.x is not accidentally introduced
+by pip and a TensorFlow 2.19 environment remains valid.
+
 ## Documentation rule
 
 Keep `experiments.md` inside the module and write it for DS users: fastest start,
 plain-language keys, expected training signature/output, run strategies, repeated
-runs, logging choices, scale, and ownership. Keep each YAML comment short and
-actionable. Do not force a user to understand Vertex SDK internals.
+runs, logging choices, scale, ownership, and a sequential live/credential-free
+feature-validation matrix. Keep each YAML comment short and actionable. Do not
+force a user to understand Vertex SDK internals.
 
 Every implementation iteration must update together:
 
@@ -161,7 +180,10 @@ Test component switches, friendly-key normalization, environment substitution,
 shipped config preflight, multiple models/runs, every candidate/run-count mode,
 100 repetitions, safeguards, output mapping, native/artifact/auto logging,
 champion selection, failure lifecycle, Registry handoff, and Workbench driver
-symmetry using credential-free backends.
+symmetry using credential-free backends. Document separate live smoke tests for
+single/grid/records/callable, repeat/limit/repeat_each, all four model-logging
+modes, minimize/maximize selection, selection-only execution, multi-model suites,
+failure continuation, safeguards, disabled switches, and TensorBoard opt-out.
 
 Completion requires Python compilation, parsing all five configs, all tests
 passing, no retired root blocks, no `schema.py`, no live resource creation, and

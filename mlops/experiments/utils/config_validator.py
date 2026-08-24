@@ -37,8 +37,15 @@ def validate_experiment(key: str, experiment: dict[str, Any]) -> None:
             raise ConfigurationError(f"{context} {flag} must be boolean")
     for resource_key in ("tensorboard_resource", "run_tensorboard_resource"):
         resource = experiment.get(resource_key)
+        if resource_key == "tensorboard_resource" and isinstance(resource, bool):
+            continue
         if resource is not None and (not isinstance(resource, str) or not resource.strip()):
-            raise ConfigurationError(f"{context} {resource_key} must be non-empty text or null")
+            expected = (
+                "boolean, non-empty text, or null"
+                if resource_key == "tensorboard_resource"
+                else "non-empty text or null"
+            )
+            raise ConfigurationError(f"{context} {resource_key} must be {expected}")
     if "adapter_config" in experiment and not isinstance(experiment["adapter_config"], dict):
         raise ConfigurationError(f"{context} adapter_config must be a mapping")
     if "framework" in experiment and experiment["framework"] is not None:

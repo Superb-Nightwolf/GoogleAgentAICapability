@@ -1,9 +1,18 @@
 google-cloud-aiplatform>=1.71.0
 google-cloud-storage>=2.18.0
 PyYAML>=6.0.2
-cloudpickle>=3.1.0
-joblib>=1.4.2
-scikit-learn>=1.5.2
-lightgbm>=4.5.0
+# Match the serializer/runtime used by the LightGBM serving container.
+cloudpickle==3.1.1
+joblib==1.5.3
+# Match the NumPy 1.x runtime used by Vertex's sklearn 1.6 prebuilt container
+# and remain compatible with tensorflow-cpu 2.19.x when it shares the venv.
+numpy==1.26.4
+# Match the SciPy version paired with sklearn 1.6.1/NumPy 1.26.4 in the
+# Vertex prebuilt runtime instead of resolving to SciPy versions needing NumPy 2.
+scipy==1.15.2
+# Keep the shipped native ExperimentModel compatible with Vertex's current
+# sklearn 1.6 prebuilt prediction container. Newer versions need serving_image.
+scikit-learn==1.6.1
+# Pin training to the same version installed in the LightGBM serving image.
+lightgbm==4.7.0
 pytest>=8.3.3
-

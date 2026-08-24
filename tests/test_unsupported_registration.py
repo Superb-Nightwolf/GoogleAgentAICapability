@@ -25,6 +25,34 @@ def test_artifact_route_requires_serving_image(fake_registry_backend, valid_regi
         register_source(fake_registry_backend, "model_a", workflow, source, identity, "gs://root")
 
 
+def test_external_supported_framework_can_use_configured_default_image(
+    fake_registry_backend, valid_registry_config
+) -> None:
+    workflow = valid_registry_config["registry_models"]["model_a"]
+    workflow["supported_frameworks"] = {"sklearn": {"enabled": True}}
+    source = ModelSource(
+        "external",
+        "external-sklearn-v1",
+        framework="sklearn",
+        artifact_uri="gs://bucket/model-directory",
+        params={"use_case": "quality"},
+    )
+    identity = derive_model_identity(workflow["identity"], source)
+
+    register_source(
+        fake_registry_backend,
+        "model_a",
+        workflow,
+        source,
+        identity,
+        "gs://root",
+    )
+
+    assert fake_registry_backend.upload_calls[0]["serving_container_image_uri"] == (
+        "example/image:latest"
+    )
+
+
 def test_external_model_logs_metadata_artifact_before_registry_upload(
     fake_registry_backend, valid_registry_config
 ) -> None:

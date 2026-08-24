@@ -217,6 +217,9 @@ def _simple_experiment_approach(
             workflow["experiment_source"]["framework"] = framework
         serving_image = model.pop("serving_image", None)
         if serving_image:
+            workflow["supported_frameworks"].setdefault(framework or "default", {})[
+                "serving_container_image_uri"
+            ] = serving_image
             workflow["unsupported_frameworks"].setdefault(framework or "default", {})[
                 "serving_container_image_uri"
             ] = serving_image

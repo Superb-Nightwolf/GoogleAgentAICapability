@@ -48,10 +48,12 @@ model_registry:
         include_names: null
         exclude_names: null
         # champion = best marked run; all_complete = every completed run;
-        # specific = one run_name configured in the model entry.
-        register_runs: champion
-        # Optional run limit per Experiment; null uses the safety limit above.
-        max_runs: null
+        # specific = only the exact run_name configured immediately below.
+        register_runs: specific
+        # Exact completed Experiment run selected for this test.
+        run_name: generic-regression-regression-iter-01-0-1-20260824-103729
+        # A specific-run selection always produces at most one registration.
+        max_runs: 1
         # false reports an error if discovery finds no Experiment.
         allow_no_experiments: false
 
@@ -64,9 +66,13 @@ model_registry:
             experiment_name: generic-regression-sklearn
           optional:
             # Registry model name. null/omitted uses experiment_name.
-            registry_model_name: generic-regression-sklearn
+            registry_model_name: generic-regression-sklearn-specific-run-test
             # Helps validate old runs that did not log framework metadata.
             framework: sklearn
+            # Explicit official image avoids the Vertex SDK treating patch
+            # version 1.6.1 as newer than its catalog label 1.6.
+            # Override this variable when using another region/version.
+            serving_image: ${SKLEARN_SERVING_IMAGE_URI:-us-docker.pkg.dev/vertex-ai/prediction/sklearn-cpu.1-6:latest}
             # Friendly version labels; a unique source label is added automatically.
             aliases: [candidate, sklearn]
 

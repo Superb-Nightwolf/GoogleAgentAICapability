@@ -14,7 +14,16 @@ retry-delay, and Metadata defaults in Python normalizers.
 
 - Registry never trains a model.
 - Supported ExperimentModels register directly without duplicate upload.
+- Native ExperimentModels accept an explicit `serving_image` override when their
+  framework version is outside Vertex's prebuilt-container matrix.
+- Shipped native smoke-test dependencies include compatible transitive binary
+  versions; sklearn 1.6 uses NumPy 1.26.4 and SciPy 1.15.2 instead of versions
+  that force an incompatible NumPy 2.x runtime.
 - Unsupported Experiment models reuse their exact associated `system.Model` URI.
+- Ship a buildable LightGBM custom prediction container under the Registry
+  module for the unsupported-artifact sample. It must use the same Python and
+  serialized-model dependency versions as training, run without root, load
+  `AIP_STORAGE_URI`, and expose Vertex health/predict routes.
 - External models create standalone lineage metadata when enabled.
 - Source approaches have obvious colocated switches.
 - No runtime model/source/alias/image CLI arguments; YAML owns choices.
@@ -62,7 +71,7 @@ model_registry:
           optional:
             registry_model_name: logical-model
             framework: sklearn
-            serving_image: null
+            serving_image: ${SKLEARN_SERVING_IMAGE_URI:-us-docker.pkg.dev/vertex-ai/prediction/sklearn-cpu.1-6:latest}
             aliases: [candidate]
     model_from_external:
       enabled: false
@@ -102,6 +111,15 @@ Run choices:
 - `all_complete`: every completed run;
 - `specific`: exact `run_name`.
 
+Normalize live run state through `ExperimentRun.get_state()` with a defensive
+enum-name fallback, not `str(ExperimentRun.state)`, so completed/champion
+selection works across Vertex SDK enum representations.
+
+Permit an explicit official prebuilt image for native ExperimentModels. This
+must bypass SDK automatic container matching when a supported patch version
+such as sklearn `1.6.1` is compared against a catalog family label such as
+`1.6`; it is not a custom-image artifact-upload route.
+
 External input types:
 
 - `artifact_uri` with `artifact_uri`;
@@ -127,7 +145,8 @@ Supported Experiment route:
 
 1. list selected runs;
 2. retrieve `get_experiment_models()`;
-3. register the single resolved ExperimentModel directly;
+3. register the single resolved ExperimentModel directly, passing an explicitly
+   configured serving image when present;
 4. never reserialize or re-upload it.
 
 Unsupported Experiment route:
@@ -138,6 +157,12 @@ Unsupported Experiment route:
 4. reuse artifact URI;
 5. require configured serving image;
 6. upload as Registry version.
+
+For the shipped LightGBM route, pin training and serving to the same LightGBM,
+NumPy, SciPy, sklearn, cloudpickle, and joblib versions. Include Flask, gunicorn,
+Google Cloud Storage, Linux OpenMP, a Dockerfile, and exact Artifact Registry /
+Cloud Build instructions in `model_registry.md`. Never substitute an sklearn or
+XGBoost image for a LightGBM artifact merely to make registration pass.
 
 External route:
 
@@ -181,7 +206,8 @@ Continuation returns PARTIAL_FAILURE; it never hides errors.
 
 `model_registry.md` must be a short DS guide showing approach selection, known and
 large-scale Experiments, external models, cardinality, supported/unsupported
-routes, safety, and the driver command.
+routes, LightGBM container build/push/configuration, safety, and the driver
+command.
 
 Update YAML, guide, this prompt, affected Experiments documentation, and tests in
 the same change. Tests must cover friendly normalization, approach switches,

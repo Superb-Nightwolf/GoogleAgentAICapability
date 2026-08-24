@@ -14,6 +14,9 @@ experiments:
   optional:
     # Vertex region. Usually leave this unchanged.
     location: us-central1
+    # false prevents Vertex from creating/linking its hosted TensorBoard.
+    # Enable only when your model logs time-series metrics that need TensorBoard.
+    use_tensorboard: false
     # Name shown in run metadata, for example dev, test, or prod.
     environment: dev
     # true stops after an experiment error; false tries the remaining models.

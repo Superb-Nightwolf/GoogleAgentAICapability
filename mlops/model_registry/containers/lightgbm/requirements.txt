@@ -1,0 +1,11 @@
+# These versions match the Python 3.12 DS training environment and the
+# cloudpickle model artifact written by mlops/experiments.
+cloudpickle==3.1.1
+Flask==3.1.2
+google-cloud-storage==2.18.2
+gunicorn==23.0.0
+joblib==1.5.3
+lightgbm==4.7.0
+numpy==1.26.4
+scikit-learn==1.6.1
+scipy==1.15.2
