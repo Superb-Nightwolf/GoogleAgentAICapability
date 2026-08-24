@@ -1,0 +1,63 @@
+# Connect DS training functions to Experiments.
+# Most DS users only add one integration block by copying an existing example.
+
+experiment_adapters:
+  # false disables every connection below.
+  enabled: true
+
+  mandatory:
+    # File format version. Do not change.
+    version: 1
+
+  optional:
+    # Safety limit for runs produced by one model grid/repeat request.
+    max_runs_per_experiment: 10000
+
+  integrations:
+    sklearn_regression:
+      enabled: true
+      mandatory:
+        # DS model settings file.
+        model_config: src/data_science_models/sklearn_regression/config.yaml
+        # Existing DS function in module:function format.
+        training_function: src.data_science_models.sklearn_regression.training:train_candidate
+        # Framework name returned by this model.
+        framework: sklearn
+      optional:
+        # Friendly description used in run metadata.
+        model_flavor: sklearn-estimator
+        model_family: regression
+        # single = one candidate; grid = one run per combination; records = an
+        # explicit candidate list. callable is available through advanced override.
+        candidate_strategy: grid
+        # strict = run_count must match candidates; limit = first N; repeat =
+        # cycle candidates until run_count is reached.
+        run_count_rule: strict
+        # Candidate name -> list location inside the DS config.
+        candidate_values:
+          alpha: training.alpha_candidates
+        # Rename these only when your DS function returns different field names.
+        output_fields:
+          model: estimator
+          parameters: training_parameters
+          metrics: evaluation_metrics
+          framework: framework_name
+
+    lightgbm_regression:
+      enabled: true
+      mandatory:
+        model_config: src/data_science_models/lightgbm_regression/config.yaml
+        training_function: src.data_science_models.lightgbm_regression.training:train_candidate
+        framework: lightgbm
+      optional:
+        model_flavor: lightgbm-booster
+        model_family: regression
+        candidate_strategy: grid
+        run_count_rule: strict
+        candidate_values:
+          num_leaves: training.num_leaves_candidates
+        output_fields:
+          model: estimator
+          parameters: training_parameters
+          metrics: evaluation_metrics
+          framework: framework_name

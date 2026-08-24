@@ -1,0 +1,83 @@
+# Experiments settings for data scientists.
+# Change only values in this file; no MLOps Python change is needed.
+
+experiments:
+  # false skips every experiment.
+  enabled: true
+
+  mandatory:
+    # Your Google Cloud project ID.
+    project_id: ${VERTEX_PROJECT_ID:-replace-with-project-id}
+    # GCS bucket used to store logged models.
+    staging_bucket: ${VERTEX_STAGING_BUCKET:-gs://replace-with-staging-bucket}
+
+  optional:
+    # Vertex region. Usually leave this unchanged.
+    location: us-central1
+    # Name shown in run metadata, for example dev, test, or prod.
+    environment: dev
+    # true stops after an experiment error; false tries the remaining models.
+    stop_on_error: true
+    # true stops remaining runs of the failed model.
+    stop_on_run_error: true
+    # Safety limit for the number of model entries below.
+    max_models: 1000
+    # Safety limit for all runs created by one execution.
+    max_total_runs: 100000
+    # Local folder or gs:// location for serialized models and best-run files.
+    artifact_location: ${EXPERIMENT_ARTIFACT_ROOT:-./artifacts}
+    # true allows DS training code to write its normal outputs.
+    write_model_outputs: true
+    # DEBUG, INFO, WARNING, ERROR, or CRITICAL.
+    log_level: INFO
+    # Optional ID shared by all runs; null lets the capability work without one.
+    run_id: null
+
+  models:
+    sklearn_model:
+      # false skips only this model.
+      enabled: true
+      mandatory:
+        # Vertex Experiment name.
+        experiment_name: generic-regression-sklearn
+        # Connection name from src/experiment_adapters/config.yaml.
+        integration: sklearn_regression
+        # Framework label returned/used by the model.
+        framework: sklearn
+        # Metric used to choose the best run.
+        selection_metric: validation_rmse
+      optional:
+        # Number of runs. It must agree with the adapter preparation rule.
+        run_count: 2
+        # minimize means lower is better; maximize means higher is better.
+        metric_goal: minimize
+        # native for sklearn/xgboost/tensorflow; artifact for other frameworks;
+        # auto tries native then artifact; none skips model logging.
+        model_logging: native
+        # Friendly grouping values included in run metadata/names.
+        use_case: generic-regression
+        model_family: regression
+        # Fields used to create unique run names.
+        run_name_fields: [use_case, model_family, iteration, alpha]
+        # Override DS config values for this experiment only. Usually keep {}.
+        training_changes: {}
+        # Override adapter behavior for this experiment only. Usually keep {}.
+        integration_changes: {}
+
+    lightgbm_model:
+      enabled: true
+      mandatory:
+        experiment_name: generic-regression-lightgbm
+        integration: lightgbm_regression
+        framework: lightgbm
+        selection_metric: validation_rmse
+      optional:
+        run_count: 2
+        metric_goal: minimize
+        # LightGBM is stored as an artifact because native logging is unsupported.
+        model_logging: artifact
+        use_case: generic-regression
+        model_family: regression
+        run_name_fields: [use_case, model_family, iteration, num_leaves]
+        training_changes: {}
+        integration_changes: {}

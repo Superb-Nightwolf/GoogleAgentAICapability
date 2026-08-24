@@ -1,0 +1,28 @@
+# DS-owned LightGBM training configuration. Only training.py and adapter bindings
+# interpret these keys; MLOps infrastructure remains framework/use-case neutral.
+data_science_model:
+  # false prevents this model configuration from being loaded or trained.
+  enabled: true
+  mandatory:
+    dataset:
+      # Import path identifying the credential-free base dataset.
+      loader: sklearn.datasets.load_diabetes
+    training:
+      # Algorithm identity understood by this DS package.
+      algorithm: lightgbm-regressor
+      # Non-empty integer list; grid creates one run per value.
+      num_leaves_candidates: [15, 31]
+  optional:
+    dataset:
+      # Validation fraction; numeric value strictly between 0 and 1.
+      test_size: 0.25
+      # Integer seed making the split repeatable.
+      random_seed: 42
+    training:
+      # Positive number of boosting estimators for every candidate.
+      n_estimators: 40
+      # Worker count. 1 is predictable; -1 may use all available CPU.
+      n_jobs: 1
+    outputs:
+      # DS production-output directory, or null for no external write.
+      write_directory: null

@@ -1,0 +1,23 @@
+# DS-owned sklearn training configuration. Only training.py and adapter bindings
+# interpret these keys; MLOps code contains no sklearn use-case logic.
+data_science_model:
+  # false prevents this model configuration from being loaded or trained.
+  enabled: true
+  mandatory:
+    dataset:
+      # Import path used by training.py to identify/load the base dataset.
+      loader: sklearn.datasets.load_diabetes
+    training:
+      # Algorithm selector understood by this DS package.
+      algorithm: ridge
+      # Non-empty numeric list. Adapter grid creates one run per alpha.
+      alpha_candidates: [0.1, 1.0]
+  optional:
+    dataset:
+      # Validation fraction; numeric value strictly between 0 and 1.
+      test_size: 0.25
+      # Integer seed making the train/validation split repeatable.
+      random_seed: 42
+    outputs:
+      # DS production-output directory, or null for no external write.
+      write_directory: null

@@ -1,0 +1,116 @@
+# Register trained models. This file never starts model training.
+# A DS user normally changes only project/bucket, approach flags, and model names.
+
+model_registry:
+  # false skips all registration.
+  enabled: true
+
+  mandatory:
+    # Google Cloud project containing Experiments and Model Registry.
+    project_id: ${VERTEX_PROJECT_ID:-replace-with-project-id}
+    # GCS bucket used only when an external/local model must be uploaded.
+    staging_bucket: ${VERTEX_STAGING_BUCKET:-gs://replace-with-staging-bucket}
+
+  optional:
+    # Vertex region. Keep the same region used by Experiments.
+    location: us-central1
+    # Local folder or gs:// location for staging external models.
+    artifact_location: ${MODEL_REGISTRY_ARTIFACT_ROOT:-./registry-artifacts}
+    # true stops on the first Registry error.
+    stop_on_error: true
+    # Safety limits. The defaults support 10,000 Experiments × 10 runs.
+    max_experiments: 10000
+    max_runs_per_experiment: 1000
+    max_total_registrations: 100000
+    # Number of Experiment definitions handled together in memory.
+    batch_size: 100
+    # Automatic retries for temporary Vertex service/quota errors.
+    retry_attempts: 5
+    # DEBUG, INFO, WARNING, ERROR, or CRITICAL.
+    log_level: INFO
+
+  approaches:
+    model_from_experiments:
+      # true registers models already logged by Vertex Experiments.
+      enabled: true
+      mandatory: {}
+      optional:
+        # configured = models listed below.
+        # names = every name in experiment_names.
+        # all = every visible Vertex Experiment.
+        # filter = Experiments matching vertex_filter.
+        discovery_mode: configured
+        # Used only when discovery_mode is names.
+        experiment_names: []
+        # Used only when discovery_mode is filter; example: display_name="sales".
+        vertex_filter: null
+        # Optional regular expressions applied after discovery.
+        include_names: null
+        exclude_names: null
+        # champion = best marked run; all_complete = every completed run;
+        # specific = one run_name configured in the model entry.
+        register_runs: champion
+        # Optional run limit per Experiment; null uses the safety limit above.
+        max_runs: null
+        # false reports an error if discovery finds no Experiment.
+        allow_no_experiments: false
+
+      models:
+        sklearn_model:
+          # false skips only this known Experiment.
+          enabled: true
+          mandatory:
+            # Exact Experiment name created by experiments/config/config.yaml.
+            experiment_name: generic-regression-sklearn
+          optional:
+            # Registry model name. null/omitted uses experiment_name.
+            registry_model_name: generic-regression-sklearn
+            # Helps validate old runs that did not log framework metadata.
+            framework: sklearn
+            # Friendly version labels; a unique source label is added automatically.
+            aliases: [candidate, sklearn]
+
+        lightgbm_model:
+          # Enable after providing a serving image for LightGBM artifacts.
+          enabled: false
+          mandatory:
+            experiment_name: generic-regression-lightgbm
+          optional:
+            registry_model_name: generic-regression-lightgbm
+            framework: lightgbm
+            # Container able to load and serve the saved LightGBM model.
+            serving_image: ${LIGHTGBM_SERVING_IMAGE_URI:-}
+            aliases: [candidate, lightgbm]
+
+    model_from_external:
+      # true registers trained models that are not part of an Experiment.
+      enabled: false
+      mandatory: {}
+      optional: {}
+
+      models:
+        external_model:
+          # Kept true so enabling the parent approach needs only one flag change.
+          enabled: true
+          mandatory:
+            # Stable Registry model name.
+            registry_model_name: external-model
+            # Change this ID whenever the trained model file changes.
+            source_id: external-model-v1
+            # Framework name, for example sklearn, tensorflow, or custom.
+            framework: custom
+            # artifact_uri, local_path, or python_loader.
+            input_type: artifact_uri
+            # Existing trained model location for artifact_uri mode.
+            artifact_uri: ${EXTERNAL_MODEL_ARTIFACT_URI:-gs://replace-with-external-model/model.pkl}
+          optional:
+            framework_version: null
+            # Required for custom/unsupported framework artifacts.
+            serving_image: ${EXTERNAL_MODEL_SERVING_IMAGE_URI:-}
+            aliases: [candidate, external]
+            # local_path mode only.
+            local_path: null
+            # python_loader mode only: import module/function returning a trained model.
+            loader_module: null
+            loader_function: null
+            loader_arguments: {}
