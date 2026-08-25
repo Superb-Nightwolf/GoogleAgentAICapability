@@ -137,8 +137,15 @@ If an already-logged run reports another `model.framework_version`, change the
 container's LightGBM pin to that exact version before building. A serialized
 model should not be served with an assumed framework version.
 
-Build and push with Cloud Build. Replace only the repository name if your
-project already uses another Artifact Registry Docker repository:
+The shipped Registry config already uses this validated image by default, so no
+environment-variable export is required:
+
+```text
+us-docker.pkg.dev/gcp-prj-images/gcp-gar-repo-dscoe/mlops-coe/mlops/adt/mlops-vertex-ai-custom-prediction:20260825-051134
+```
+
+Use the following only when building a replacement image. Replace the repository
+name if your project uses another Artifact Registry Docker repository:
 
 ```bash
 export PROJECT_ID="$(gcloud config get-value project)"
@@ -155,9 +162,11 @@ gcloud artifacts repositories describe "${REPOSITORY}" --location "${REGION}" ||
 
 gcloud builds submit mlops/model_registry/containers/lightgbm \
   --tag "${IMAGE_URI}"
-
-export LIGHTGBM_SERVING_IMAGE_URI="${IMAGE_URI}"
 ```
+
+To test a replacement without editing YAML, optionally run
+`export LIGHTGBM_SERVING_IMAGE_URI="${IMAGE_URI}"`. Otherwise, do not export
+anything; the committed default is used.
 
 Then enable only the LightGBM Registry entry:
 
@@ -178,7 +187,7 @@ model_from_experiments:
       optional:
         registry_model_name: generic-regression-lightgbm
         framework: lightgbm
-        serving_image: ${LIGHTGBM_SERVING_IMAGE_URI}
+        serving_image: ${LIGHTGBM_SERVING_IMAGE_URI:-us-docker.pkg.dev/gcp-prj-images/gcp-gar-repo-dscoe/mlops-coe/mlops/adt/mlops-vertex-ai-custom-prediction:20260825-051134}
         aliases: [candidate, lightgbm]
 ```
 

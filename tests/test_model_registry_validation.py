@@ -28,3 +28,22 @@ def test_shipped_registry_config_preflight() -> None:
     config = load_config(DEFAULT_CONFIG_PATH, {})
     validate_config(config)
     assert select_workflow_keys(config) == ["sklearn_model"]
+    image_uri = (
+        "us-docker.pkg.dev/gcp-prj-images/gcp-gar-repo-dscoe/mlops-coe/"
+        "mlops/adt/mlops-vertex-ai-custom-prediction:20260825-051134"
+    )
+    lightgbm = config["registry_models"]["lightgbm_model"]
+    assert (
+        lightgbm["unsupported_frameworks"]["lightgbm"]["serving_container_image_uri"]
+        == image_uri
+    )
+
+
+def test_shipped_lightgbm_image_allows_optional_environment_override() -> None:
+    image_uri = "us-docker.pkg.dev/example/repository/lightgbm:test"
+    config = load_config(DEFAULT_CONFIG_PATH, {"LIGHTGBM_SERVING_IMAGE_URI": image_uri})
+    lightgbm = config["registry_models"]["lightgbm_model"]
+    assert (
+        lightgbm["unsupported_frameworks"]["lightgbm"]["serving_container_image_uri"]
+        == image_uri
+    )

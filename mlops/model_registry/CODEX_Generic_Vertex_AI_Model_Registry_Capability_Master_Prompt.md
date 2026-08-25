@@ -24,6 +24,10 @@ retry-delay, and Metadata defaults in Python normalizers.
   module for the unsupported-artifact sample. It must use the same Python and
   serialized-model dependency versions as training, run without root, load
   `AIP_STORAGE_URI`, and expose Vertex health/predict routes.
+- Keep the validated LightGBM serving image as the YAML fallback so DS users do
+  not need to export an environment variable. Preserve
+  `LIGHTGBM_SERVING_IMAGE_URI` only as an optional override. The current default
+  is `us-docker.pkg.dev/gcp-prj-images/gcp-gar-repo-dscoe/mlops-coe/mlops/adt/mlops-vertex-ai-custom-prediction:20260825-051134`.
 - External models create standalone lineage metadata when enabled.
 - Source approaches have obvious colocated switches.
 - No runtime model/source/alias/image CLI arguments; YAML owns choices.
@@ -163,6 +167,8 @@ NumPy, SciPy, sklearn, cloudpickle, and joblib versions. Include Flask, gunicorn
 Google Cloud Storage, Linux OpenMP, a Dockerfile, and exact Artifact Registry /
 Cloud Build instructions in `model_registry.md`. Never substitute an sklearn or
 XGBoost image for a LightGBM artifact merely to make registration pass.
+The executable YAML and documentation must contain the validated serving-image
+fallback; an environment export may override it but must never be required.
 
 External route:
 

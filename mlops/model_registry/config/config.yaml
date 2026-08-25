@@ -77,15 +77,17 @@ model_registry:
             aliases: [candidate, sklearn]
 
         lightgbm_model:
-          # Enable after providing a serving image for LightGBM artifacts.
+          # Enable when you want to register LightGBM Experiment artifacts.
           enabled: false
           mandatory:
             experiment_name: generic-regression-lightgbm
           optional:
             registry_model_name: generic-regression-lightgbm
             framework: lightgbm
-            # Container able to load and serve the saved LightGBM model.
-            serving_image: ${LIGHTGBM_SERVING_IMAGE_URI:-}
+            # Ready-to-use container able to load and serve the saved LightGBM model.
+            # No export is required. LIGHTGBM_SERVING_IMAGE_URI is only an optional
+            # override when you intentionally want to test a different image.
+            serving_image: ${LIGHTGBM_SERVING_IMAGE_URI:-us-docker.pkg.dev/gcp-prj-images/gcp-gar-repo-dscoe/mlops-coe/mlops/adt/mlops-vertex-ai-custom-prediction:20260825-051134}
             aliases: [candidate, lightgbm]
 
     model_from_external:
