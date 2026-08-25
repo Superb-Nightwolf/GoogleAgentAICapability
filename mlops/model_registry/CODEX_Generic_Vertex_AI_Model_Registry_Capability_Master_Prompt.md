@@ -42,11 +42,11 @@ retry-delay, and Metadata defaults in Python normalizers.
 model_registry:
   enabled: true
   mandatory:
-    project_id: ${VERTEX_PROJECT_ID:-replace-with-project-id}
-    staging_bucket: ${VERTEX_STAGING_BUCKET:-gs://replace-with-staging-bucket}
+    project_id: ${VERTEX_PROJECT_ID:-p-636-np-udp-adt-ds-operations}
+    staging_bucket: ${VERTEX_STAGING_BUCKET:-gs://gcp-gcs-636-np-udp-adt-ds-operations-staging-bucket}
   optional:
     location: us-central1
-    artifact_location: ./registry-artifacts
+    artifact_location: ${MODEL_REGISTRY_ARTIFACT_ROOT:-gs://gcp-gcs-636-np-udp-adt-ds-operations-staging-bucket/mlops/registry}
     stop_on_error: true
     max_experiments: 10000
     max_runs_per_experiment: 1000
@@ -89,9 +89,9 @@ model_registry:
             source_id: external-model-v1
             framework: custom
             input_type: artifact_uri
-            artifact_uri: gs://bucket/model.pkl
+            artifact_uri: ${EXTERNAL_MODEL_ARTIFACT_URI:-gs://gcp-gcs-636-np-udp-adt-ds-operations-staging-bucket/mlops/registry/external-model/model.pkl}
           optional:
-            serving_image: null
+            serving_image: ${EXTERNAL_MODEL_SERVING_IMAGE_URI:-us-docker.pkg.dev/gcp-prj-images/gcp-gar-repo-dscoe/mlops-coe/mlops/adt/mlops-vertex-ai-custom-prediction:20260825-051134}
             aliases: [candidate]
 ```
 

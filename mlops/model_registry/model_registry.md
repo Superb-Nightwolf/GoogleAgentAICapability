@@ -16,6 +16,12 @@ approaches:
 - External models are trained files/objects that have no ExperimentRun.
 - Registry never trains a model.
 
+No environment exports are required for the shipped environment. The default
+project is `p-636-np-udp-adt-ds-operations`, the staging bucket is
+`gs://gcp-gcs-636-np-udp-adt-ds-operations-staging-bucket`, and Registry staging
+artifacts are written below `mlops/registry` in that bucket. Environment
+variables in `config/config.yaml` remain optional overrides.
+
 ## Register known Experiments
 
 Use `discovery_mode: configured`, then list the Experiments:
@@ -91,9 +97,9 @@ model_from_external:
         source_id: my-model-v1
         framework: custom
         input_type: artifact_uri
-        artifact_uri: gs://bucket/model.pkl
+        artifact_uri: ${EXTERNAL_MODEL_ARTIFACT_URI:-gs://gcp-gcs-636-np-udp-adt-ds-operations-staging-bucket/mlops/registry/external-model/model.pkl}
       optional:
-        serving_image: us-docker.pkg.dev/project/repo/image:tag
+        serving_image: ${EXTERNAL_MODEL_SERVING_IMAGE_URI:-us-docker.pkg.dev/gcp-prj-images/gcp-gar-repo-dscoe/mlops-coe/mlops/adt/mlops-vertex-ai-custom-prediction:20260825-051134}
 ```
 
 Input types:
@@ -226,8 +232,10 @@ The LightGBM training package and custom prediction image are both pinned to
 
 ## Settings DS users may change
 
-- `project_id`, `staging_bucket`, `location`: Google Cloud destination.
-- `artifact_location`: staging location for external/local models.
+- `project_id`, `staging_bucket`, `location`: Google Cloud destination. Project
+  and bucket have ready-to-run defaults in the shipped YAML.
+- `artifact_location`: staging location for external/local models. The default is
+  `gs://gcp-gcs-636-np-udp-adt-ds-operations-staging-bucket/mlops/registry`.
 - `stop_on_error`: continue or stop after a Registry error.
 - `max_experiments`: Experiment discovery safety limit.
 - `max_runs_per_experiment`: selected runs safety limit.

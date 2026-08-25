@@ -30,8 +30,8 @@ Keep the shipped YAML small:
 experiments:
   enabled: true
   mandatory:
-    project_id: ${VERTEX_PROJECT_ID:-replace-with-project-id}
-    staging_bucket: ${VERTEX_STAGING_BUCKET:-gs://replace-with-staging-bucket}
+    project_id: ${VERTEX_PROJECT_ID:-p-636-np-udp-adt-ds-operations}
+    staging_bucket: ${VERTEX_STAGING_BUCKET:-gs://gcp-gcs-636-np-udp-adt-ds-operations-staging-bucket}
   optional:
     location: us-central1
     use_tensorboard: false
@@ -40,7 +40,7 @@ experiments:
     stop_on_run_error: true
     max_models: 1000
     max_total_runs: 100000
-    artifact_location: ./artifacts
+    artifact_location: ${EXPERIMENT_ARTIFACT_ROOT:-gs://gcp-gcs-636-np-udp-adt-ds-operations-staging-bucket/mlops/experiments}
     write_model_outputs: true
     log_level: INFO
     run_id: null

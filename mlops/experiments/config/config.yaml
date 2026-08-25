@@ -6,10 +6,10 @@ experiments:
   enabled: true
 
   mandatory:
-    # Your Google Cloud project ID.
-    project_id: ${VERTEX_PROJECT_ID:-replace-with-project-id}
-    # GCS bucket used to store logged models.
-    staging_bucket: ${VERTEX_STAGING_BUCKET:-gs://replace-with-staging-bucket}
+    # Ready-to-run project. VERTEX_PROJECT_ID is an optional override.
+    project_id: ${VERTEX_PROJECT_ID:-p-636-np-udp-adt-ds-operations}
+    # Ready-to-run GCS bucket. VERTEX_STAGING_BUCKET is an optional override.
+    staging_bucket: ${VERTEX_STAGING_BUCKET:-gs://gcp-gcs-636-np-udp-adt-ds-operations-staging-bucket}
 
   optional:
     # Vertex region. Usually leave this unchanged.
@@ -27,8 +27,9 @@ experiments:
     max_models: 1000
     # Safety limit for all runs created by one execution.
     max_total_runs: 100000
-    # Local folder or gs:// location for serialized models and best-run files.
-    artifact_location: ${EXPERIMENT_ARTIFACT_ROOT:-./artifacts}
+    # Experiment models, run artifacts, and best-run files are kept below this prefix.
+    # EXPERIMENT_ARTIFACT_ROOT is an optional override; no export is required.
+    artifact_location: ${EXPERIMENT_ARTIFACT_ROOT:-gs://gcp-gcs-636-np-udp-adt-ds-operations-staging-bucket/mlops/experiments}
     # true allows DS training code to write its normal outputs.
     write_model_outputs: true
     # DEBUG, INFO, WARNING, ERROR, or CRITICAL.

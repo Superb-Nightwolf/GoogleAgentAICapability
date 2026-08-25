@@ -36,9 +36,16 @@ Run:
 python -m mlops.experiments.experiment_driver
 ```
 
+No environment exports are required for the shipped environment. The default
+project is `p-636-np-udp-adt-ds-operations`, the staging bucket is
+`gs://gcp-gcs-636-np-udp-adt-ds-operations-staging-bucket`, and Experiment
+artifacts are written below `mlops/experiments` in that bucket. The environment
+variables in `config/config.yaml` remain optional overrides.
+
 ## Experiments config in plain language
 
-- `project_id` and `staging_bucket`: where Vertex stores tracking/model data.
+- `project_id` and `staging_bucket`: where Vertex stores tracking/model data;
+  both have ready-to-run defaults in the shipped YAML.
 - `location`: Vertex region.
 - `use_tensorboard`: keep `false` for normal parameters/scalar metrics/model
   logging. Set `true` only when hosted TensorBoard time-series tracking is
@@ -48,7 +55,8 @@ python -m mlops.experiments.experiment_driver
 - `stop_on_error`: whether the next model should run after one model fails.
 - `stop_on_run_error`: whether later candidates should run after one candidate fails.
 - `max_models` and `max_total_runs`: protection against accidental large jobs.
-- `artifact_location`: where unsupported model files and best-run files go.
+- `artifact_location`: where unsupported model files and best-run files go. The
+  default is `gs://gcp-gcs-636-np-udp-adt-ds-operations-staging-bucket/mlops/experiments`.
 - `write_model_outputs`: forwarded to DS training code.
 - `log_level`: application logging detail.
 

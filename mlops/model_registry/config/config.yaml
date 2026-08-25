@@ -6,16 +6,19 @@ model_registry:
   enabled: true
 
   mandatory:
-    # Google Cloud project containing Experiments and Model Registry.
-    project_id: ${VERTEX_PROJECT_ID:-replace-with-project-id}
-    # GCS bucket used only when an external/local model must be uploaded.
-    staging_bucket: ${VERTEX_STAGING_BUCKET:-gs://replace-with-staging-bucket}
+    # Ready-to-run project containing Experiments and Model Registry.
+    # VERTEX_PROJECT_ID is an optional override.
+    project_id: ${VERTEX_PROJECT_ID:-p-636-np-udp-adt-ds-operations}
+    # Ready-to-run bucket used when an external/local model must be uploaded.
+    # VERTEX_STAGING_BUCKET is an optional override.
+    staging_bucket: ${VERTEX_STAGING_BUCKET:-gs://gcp-gcs-636-np-udp-adt-ds-operations-staging-bucket}
 
   optional:
     # Vertex region. Keep the same region used by Experiments.
     location: us-central1
-    # Local folder or gs:// location for staging external models.
-    artifact_location: ${MODEL_REGISTRY_ARTIFACT_ROOT:-./registry-artifacts}
+    # Registry staging artifacts are kept below this prefix.
+    # MODEL_REGISTRY_ARTIFACT_ROOT is an optional override; no export is required.
+    artifact_location: ${MODEL_REGISTRY_ARTIFACT_ROOT:-gs://gcp-gcs-636-np-udp-adt-ds-operations-staging-bucket/mlops/registry}
     # true stops on the first Registry error.
     stop_on_error: true
     # Safety limits. The defaults support 10,000 Experiments × 10 runs.
@@ -109,12 +112,14 @@ model_registry:
             framework: custom
             # artifact_uri, local_path, or python_loader.
             input_type: artifact_uri
-            # Existing trained model location for artifact_uri mode.
-            artifact_uri: ${EXTERNAL_MODEL_ARTIFACT_URI:-gs://replace-with-external-model/model.pkl}
+            # Ready-to-run source location for artifact_uri mode. Upload the external
+            # model to this object name, or optionally override the environment value.
+            artifact_uri: ${EXTERNAL_MODEL_ARTIFACT_URI:-gs://gcp-gcs-636-np-udp-adt-ds-operations-staging-bucket/mlops/registry/external-model/model.pkl}
           optional:
             framework_version: null
-            # Required for custom/unsupported framework artifacts.
-            serving_image: ${EXTERNAL_MODEL_SERVING_IMAGE_URI:-}
+            # Default custom container for the shipped unsupported-model test.
+            # EXTERNAL_MODEL_SERVING_IMAGE_URI is only an optional override.
+            serving_image: ${EXTERNAL_MODEL_SERVING_IMAGE_URI:-us-docker.pkg.dev/gcp-prj-images/gcp-gar-repo-dscoe/mlops-coe/mlops/adt/mlops-vertex-ai-custom-prediction:20260825-051134}
             aliases: [candidate, external]
             # local_path mode only.
             local_path: null

@@ -34,6 +34,28 @@ def test_unknown_experiment_key_is_rejected(valid_config) -> None:
 def test_shipped_experiment_and_adapter_catalog_preflight() -> None:
     config = load_config(DEFAULT_CONFIG_PATH, {})
     validate_config(config)
+    assert config["vertex_ai"]["project_id"] == "p-636-np-udp-adt-ds-operations"
+    assert config["vertex_ai"]["location"] == "us-central1"
+    assert config["vertex_ai"]["staging_bucket"] == (
+        "gs://gcp-gcs-636-np-udp-adt-ds-operations-staging-bucket"
+    )
+    assert config["artifacts"]["root_uri"] == (
+        "gs://gcp-gcs-636-np-udp-adt-ds-operations-staging-bucket/mlops/experiments"
+    )
     for experiment in config["experiments"].values():
         adapter = load_adapter(experiment["adapter"])
         adapter.validate_adapter_config(experiment)
+
+
+def test_shipped_experiment_cloud_defaults_allow_environment_overrides() -> None:
+    config = load_config(
+        DEFAULT_CONFIG_PATH,
+        {
+            "VERTEX_PROJECT_ID": "override-project",
+            "VERTEX_STAGING_BUCKET": "gs://override-bucket",
+            "EXPERIMENT_ARTIFACT_ROOT": "gs://override-bucket/experiments",
+        },
+    )
+    assert config["vertex_ai"]["project_id"] == "override-project"
+    assert config["vertex_ai"]["staging_bucket"] == "gs://override-bucket"
+    assert config["artifacts"]["root_uri"] == "gs://override-bucket/experiments"
